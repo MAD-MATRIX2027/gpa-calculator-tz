@@ -1,0 +1,269 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPA Calculator TZ | UDOM</title>
+<meta name="description" content="Free UDOM GPA calculator for Tanzanian university students. Calculate your semester GPA easily.">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f3f6fb;
+  color: #17243a;
+}
+
+header {
+  background: #102c46;
+  color: white;
+  padding: 25px 7%;
+}
+
+header h1 { margin: 0; font-size: 27px; }
+header p { color: #d4e3f1; }
+
+main {
+  max-width: 850px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+.panel {
+  background: white;
+  padding: 25px;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px #102c4610;
+}
+
+h2 { margin-top: 0; }
+
+label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 7px;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccd5e0;
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+.course {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin: 15px 0;
+}
+
+button {
+  border: none;
+  padding: 12px 17px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.add {
+  background: #e6f0ff;
+  color: #1455a0;
+}
+
+.calculate {
+  background: #126b50;
+  color: white;
+  width: 100%;
+  margin-top: 20px;
+  font-size: 16px;
+}
+
+.remove {
+  background: #ffe9e9;
+  color: #c22;
+}
+
+.result {
+  display: none;
+  text-align: center;
+  margin-top: 25px;
+  padding: 25px;
+  background: #eaf7f0;
+  border-radius: 12px;
+}
+
+.result h3 {
+  font-size: 45px;
+  color: #126b50;
+  margin: 10px;
+}
+
+.note {
+  color: #68788b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #68788b;
+}
+
+@media(max-width: 600px) {
+  .course {
+    grid-template-columns: 1fr 1fr;
+  }
+  .course input:first-child {
+    grid-column: span 2;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>GPA Calculator TZ</h1>
+  <p>Your simple university GPA calculator.</p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>UDOM GPA Calculator</h2>
+    <p>Enter your course marks and credit weights below.</p>
+
+    <div id="courses"></div>
+
+    <button class="add" onclick="addCourse()">
+      + Add Course
+    </button>
+
+    <button class="calculate" onclick="calculateGPA()">
+      Calculate My GPA
+    </button>
+
+    <div class="result" id="result">
+      <p>Your Semester GPA</p>
+      <h3 id="gpa">0.0</h3>
+      <p id="classification"></p>
+      <p id="total"></p>
+    </div>
+
+    <p class="note">
+      This calculator uses the standard UDOM undergraduate
+      grading formulas for programmes outside Medicine and
+      Nursing. Enter final course marks out of 100 and the
+      official course credit weights.
+    </p>
+  </section>
+</main>
+
+<footer>
+  GPA Calculator TZ © 2026 | Made for Tanzanian Students
+</footer>
+
+<script>
+const courses = document.getElementById("courses");
+
+function addCourse() {
+  const row = document.createElement("div");
+  row.className = "course";
+
+  row.innerHTML = `
+    <div>
+      <label>Course name</label>
+      <input type="text" placeholder="e.g. Aquaculture">
+    </div>
+    <div>
+      <label>Marks (%)</label>
+      <input type="number" min="0" max="100"
+        step="0.01" placeholder="75">
+    </div>
+    <div>
+      <label>Credits</label>
+      <input type="number" min="0.01"
+        step="0.01" placeholder="10">
+    </div>
+    <button class="remove"
+      onclick="this.parentElement.remove()">X</button>
+  `;
+
+  courses.appendChild(row);
+}
+
+function gradePoints(mark) {
+  if (mark >= 70) return 0.02 * mark + 3;
+  if (mark >= 60) return 0.04 * mark + 1.6;
+  if (mark >= 50) return 0.10 * mark - 2;
+  if (mark >= 40) return 0.10 * mark - 2;
+  if (mark >= 35) return 0.20 * mark - 6;
+  return mark / 35;
+}
+
+function calculateGPA() {
+  const rows = document.querySelectorAll(".course");
+
+  let totalPoints = 0;
+  let totalCredits = 0;
+
+  if (rows.length === 0) {
+    alert("Please add at least one course.");
+    return;
+  }
+
+  for (const row of rows) {
+    const inputs = row.querySelectorAll("input");
+
+    const name = inputs[0].value.trim();
+    const mark = Number(inputs[1].value);
+    const credit = Number(inputs[2].value);
+
+    if (!name || inputs[1].value === "" ||
+        inputs[2].value === "" ||
+        !Number.isFinite(mark) ||
+        !Number.isFinite(credit) ||
+        mark < 0 || mark > 100 || credit <= 0) {
+      alert("Please enter valid course names, marks and credits.");
+      return;
+    }
+
+    const points = gradePoints(mark);
+
+    totalPoints += points * credit;
+    totalCredits += credit;
+  }
+
+  const exactGPA = totalPoints / totalCredits;
+
+  // UDOM GPA is truncated, not rounded, to one decimal.
+  const gpa = Math.floor(exactGPA * 10 + 1e-9) / 10;
+
+  let classification = "Below the pass classification range";
+
+  if (gpa >= 4.4) classification = "First Class";
+  else if (gpa >= 3.5) classification = "Second Class Upper";
+  else if (gpa >= 2.7) classification = "Second Class Lower";
+  else if (gpa >= 2.0) classification = "Pass";
+
+  document.getElementById("gpa").textContent = gpa.toFixed(1);
+  document.getElementById("classification").textContent = classification;
+  document.getElementById("total").textContent =
+    "Total credits: " + totalCredits;
+
+  document.getElementById("result").style.display = "block";
+}
+
+addCourse();
+addCourse();
+addCourse();
+</script>
+
+</body>
+</html>
