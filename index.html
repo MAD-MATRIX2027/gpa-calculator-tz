@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>GPA Calculator TZ | UDOM</title>
-<meta name="description" content="Free UDOM GPA calculator for Tanzanian university students. Calculate your semester GPA easily.">
+<meta name="description" content="Calculate UDOM semester GPA and overall GPA using course grades or official grade points.">
 
 <style>
 * { box-sizing: border-box; }
@@ -27,15 +27,16 @@ header h1 { margin: 0; font-size: 27px; }
 header p { color: #d4e3f1; }
 
 main {
-  max-width: 850px;
-  margin: 35px auto;
-  padding: 20px;
+  max-width: 900px;
+  margin: 30px auto;
+  padding: 15px;
 }
 
 .panel {
   background: white;
-  padding: 25px;
+  padding: 22px;
   border-radius: 14px;
+  margin-bottom: 22px;
   box-shadow: 0 5px 20px #102c4610;
 }
 
@@ -45,20 +46,22 @@ label {
   display: block;
   font-weight: bold;
   margin-bottom: 7px;
+  font-size: 14px;
 }
 
-input {
+input, select {
   width: 100%;
   padding: 12px;
   border: 1px solid #ccd5e0;
   border-radius: 7px;
   font-size: 15px;
+  background: white;
 }
 
 .course {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr auto;
-  gap: 12px;
+  gap: 10px;
   align-items: end;
   margin: 15px 0;
 }
@@ -80,7 +83,7 @@ button {
   background: #126b50;
   color: white;
   width: 100%;
-  margin-top: 20px;
+  margin-top: 17px;
   font-size: 16px;
 }
 
@@ -89,40 +92,72 @@ button {
   color: #c22;
 }
 
+.mode {
+  background: #f0f4f8;
+  padding: 14px;
+  border-radius: 8px;
+  margin: 15px 0;
+}
+
+.mode label { margin-bottom: 10px; }
+
+.mode select { margin-top: 7px; }
+
 .result {
   display: none;
   text-align: center;
-  margin-top: 25px;
-  padding: 25px;
+  margin-top: 20px;
+  padding: 22px;
   background: #eaf7f0;
   border-radius: 12px;
 }
 
 .result h3 {
-  font-size: 45px;
+  font-size: 43px;
   color: #126b50;
   margin: 10px;
 }
 
-.note {
-  color: #68788b;
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.small {
   font-size: 13px;
+  color: #68788b;
   line-height: 1.6;
 }
+
+.warning {
+  background: #fff5df;
+  padding: 12px;
+  border-radius: 8px;
+  color: #78500b;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+
+.overall {
+  background: #102c46;
+  color: white;
+}
+
+.overall h3 { color: #7ce0a8; }
 
 footer {
   text-align: center;
   padding: 25px;
   color: #68788b;
+  font-size: 13px;
 }
 
 @media(max-width: 600px) {
-  .course {
-    grid-template-columns: 1fr 1fr;
-  }
-  .course input:first-child {
-    grid-column: span 2;
-  }
+  .course { grid-template-columns: 1fr 1fr; }
+  .course .name { grid-column: span 2; }
+  .summary-grid { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -131,38 +166,115 @@ footer {
 
 <header>
   <h1>GPA Calculator TZ</h1>
-  <p>Your simple university GPA calculator.</p>
+  <p>Calculate your university semester and overall GPA.</p>
 </header>
 
 <main>
-  <section class="panel">
-    <h2>UDOM GPA Calculator</h2>
-    <p>Enter your course marks and credit weights below.</p>
 
-    <div id="courses"></div>
+<div class="panel">
+  <h2>Welcome, UDOM Student!</h2>
+  <p>Calculate each semester separately, then combine your results to find your overall GPA.</p>
+  <div class="warning">
+    Course-by-course calculations use nominal letter-grade points
+    and are estimates. For an exact result, enter the official
+    total grade points and credits shown on your UDOM results.
+  </div>
+</div>
 
-    <button class="add" onclick="addCourse()">
-      + Add Course
-    </button>
+<div class="panel" id="semester1">
+  <h2>Semester One</h2>
+  <div class="mode">
+    <label>Choose calculation method</label>
+    <select class="method" onchange="changeMode(1)">
+      <option value="courses">Enter individual courses</option>
+      <option value="official">Enter official result summary</option>
+    </select>
+  </div>
 
-    <button class="calculate" onclick="calculateGPA()">
-      Calculate My GPA
-    </button>
+  <div class="course-area">
+    <div class="courses"></div>
+    <button class="add" onclick="addCourse(1)">+ Add Course</button>
+  </div>
 
-    <div class="result" id="result">
-      <p>Your Semester GPA</p>
-      <h3 id="gpa">0.0</h3>
-      <p id="classification"></p>
-      <p id="total"></p>
+  <div class="official-area" hidden>
+    <div class="summary-grid">
+      <div>
+        <label>Total Grade Points</label>
+        <input class="official-points" type="number" min="0" step="0.01" placeholder="e.g. 260.5">
+      </div>
+      <div>
+        <label>Total Credits</label>
+        <input class="official-credits" type="number" min="0.01" step="0.01" placeholder="e.g. 75">
+      </div>
     </div>
+  </div>
 
-    <p class="note">
-      This calculator uses the standard UDOM undergraduate
-      grading formulas for programmes outside Medicine and
-      Nursing. Enter final course marks out of 100 and the
-      official course credit weights.
-    </p>
-  </section>
+  <button class="calculate" onclick="calculateSemester(1)">
+    Calculate Semester One GPA
+  </button>
+  <div class="result">
+    <p>Semester One GPA</p>
+    <h3 class="gpa">0.0</h3>
+    <p class="details"></p>
+  </div>
+</div>
+
+<div class="panel" id="semester2">
+  <h2>Semester Two</h2>
+  <div class="mode">
+    <label>Choose calculation method</label>
+    <select class="method" onchange="changeMode(2)">
+      <option value="courses">Enter individual courses</option>
+      <option value="official">Enter official result summary</option>
+    </select>
+  </div>
+
+  <div class="course-area">
+    <div class="courses"></div>
+    <button class="add" onclick="addCourse(2)">+ Add Course</button>
+  </div>
+
+  <div class="official-area" hidden>
+    <div class="summary-grid">
+      <div>
+        <label>Total Grade Points</label>
+        <input class="official-points" type="number" min="0" step="0.01" placeholder="e.g. 264.3">
+      </div>
+      <div>
+        <label>Total Credits</label>
+        <input class="official-credits" type="number" min="0.01" step="0.01" placeholder="e.g. 60">
+      </div>
+    </div>
+  </div>
+
+  <button class="calculate" onclick="calculateSemester(2)">
+    Calculate Semester Two GPA
+  </button>
+  <div class="result">
+    <p>Semester Two GPA</p>
+    <h3 class="gpa">0.0</h3>
+    <p class="details"></p>
+  </div>
+</div>
+
+<div class="panel overall">
+  <h2>Overall GPA</h2>
+  <p>Combine your saved Semester One and Semester Two results.</p>
+  <button class="calculate" onclick="calculateOverall()">
+    Calculate Overall GPA
+  </button>
+  <div class="result">
+    <p>Combined Overall GPA</p>
+    <h3 class="gpa">0.0</h3>
+    <p class="details"></p>
+  </div>
+  <p class="small">
+    Your calculated semester results are saved in this browser.
+    Use the same browser and device when returning to calculate
+    your overall GPA.
+  </p>
+</div>
+
 </main>
 
 <footer>
@@ -170,99 +282,201 @@ footer {
 </footer>
 
 <script>
-const courses = document.getElementById("courses");
+const gradePoints = {
+  "A": 5,
+  "B+": 4,
+  "B": 3,
+  "C": 2,
+  "D": 1,
+  "E": 0
+};
 
-function addCourse() {
+let saved = { 1: null, 2: null };
+
+try {
+  const previous = JSON.parse(
+    localStorage.getItem("gpaTZResults")
+  );
+  if (previous) saved = previous;
+} catch (e) {}
+
+function saveResults() {
+  localStorage.setItem("gpaTZResults", JSON.stringify(saved));
+}
+
+function addCourse(semester) {
+  const area = document.querySelector(
+    "#semester" + semester + " .courses"
+  );
+
   const row = document.createElement("div");
   row.className = "course";
 
   row.innerHTML = `
-    <div>
+    <div class="name">
       <label>Course name</label>
-      <input type="text" placeholder="e.g. Aquaculture">
+      <input class="course-name" placeholder="e.g. Aquaculture">
     </div>
     <div>
-      <label>Marks (%)</label>
-      <input type="number" min="0" max="100"
-        step="0.01" placeholder="75">
+      <label>Grade</label>
+      <select class="course-grade">
+        <option value="">Select</option>
+        <option>A</option>
+        <option>B+</option>
+        <option>B</option>
+        <option>C</option>
+        <option>D</option>
+        <option>E</option>
+        <option value="Incomplete">Incomplete</option>
+      </select>
     </div>
     <div>
       <label>Credits</label>
-      <input type="number" min="0.01"
-        step="0.01" placeholder="10">
+      <input class="course-credit" type="number"
+        min="0.01" step="0.01" placeholder="10">
     </div>
     <button class="remove"
       onclick="this.parentElement.remove()">X</button>
   `;
 
-  courses.appendChild(row);
+  area.appendChild(row);
 }
 
-function gradePoints(mark) {
-  if (mark >= 70) return 0.02 * mark + 3;
-  if (mark >= 60) return 0.04 * mark + 1.6;
-  if (mark >= 50) return 0.10 * mark - 2;
-  if (mark >= 40) return 0.10 * mark - 2;
-  if (mark >= 35) return 0.20 * mark - 6;
-  return mark / 35;
+function changeMode(semester) {
+  const box = document.getElementById("semester" + semester);
+  const official = box.querySelector(".method").value === "official";
+
+  box.querySelector(".course-area").hidden = official;
+  box.querySelector(".official-area").hidden = !official;
+  box.querySelector(".result").style.display = "none";
 }
 
-function calculateGPA() {
-  const rows = document.querySelectorAll(".course");
+function truncateGPA(value) {
+  return Math.floor(value * 10 + 0.0000001) / 10;
+}
 
-  let totalPoints = 0;
-  let totalCredits = 0;
+function calculateSemester(semester) {
+  const box = document.getElementById("semester" + semester);
+  const official = box.querySelector(".method").value === "official";
 
-  if (rows.length === 0) {
-    alert("Please add at least one course.");
-    return;
-  }
+  let points = 0;
+  let credits = 0;
+  let incomplete = 0;
 
-  for (const row of rows) {
-    const inputs = row.querySelectorAll("input");
+  if (official) {
+    const p = box.querySelector(".official-points").value;
+    const c = box.querySelector(".official-credits").value;
 
-    const name = inputs[0].value.trim();
-    const mark = Number(inputs[1].value);
-    const credit = Number(inputs[2].value);
+    points = Number(p);
+    credits = Number(c);
 
-    if (!name || inputs[1].value === "" ||
-        inputs[2].value === "" ||
-        !Number.isFinite(mark) ||
-        !Number.isFinite(credit) ||
-        mark < 0 || mark > 100 || credit <= 0) {
-      alert("Please enter valid course names, marks and credits.");
+    if (p === "" || c === "" ||
+        !Number.isFinite(points) ||
+        !Number.isFinite(credits) ||
+        points < 0 || credits <= 0) {
+      alert("Enter valid official grade points and credits.");
       return;
     }
 
-    const points = gradePoints(mark);
+  } else {
+    const rows = box.querySelectorAll(".course");
 
-    totalPoints += points * credit;
-    totalCredits += credit;
+    if (!rows.length) {
+      alert("Please add at least one course.");
+      return;
+    }
+
+    for (const row of rows) {
+      const name = row.querySelector(".course-name").value.trim();
+      const grade = row.querySelector(".course-grade").value;
+      const creditValue = row.querySelector(".course-credit").value;
+      const credit = Number(creditValue);
+
+      if (!name || !grade || creditValue === "" ||
+          !Number.isFinite(credit) || credit <= 0) {
+        alert("Complete all course names, grades and credits.");
+        return;
+      }
+
+      if (grade === "Incomplete") {
+        incomplete++;
+        continue;
+      }
+
+      points += gradePoints[grade] * credit;
+      credits += credit;
+    }
+
+    if (credits === 0) {
+      alert("No completed courses are available to calculate.");
+      return;
+    }
   }
 
-  const exactGPA = totalPoints / totalCredits;
+  const gpa = truncateGPA(points / credits);
 
-  // UDOM GPA is truncated, not rounded, to one decimal.
-  const gpa = Math.floor(exactGPA * 10 + 1e-9) / 10;
+  saved[semester] = {
+    points: points,
+    credits: credits,
+    gpa: gpa,
+    estimated: !official
+  };
 
-  let classification = "Below the pass classification range";
+  saveResults();
 
-  if (gpa >= 4.4) classification = "First Class";
-  else if (gpa >= 3.5) classification = "Second Class Upper";
-  else if (gpa >= 2.7) classification = "Second Class Lower";
-  else if (gpa >= 2.0) classification = "Pass";
+  box.querySelector(".gpa").textContent = gpa.toFixed(1);
 
-  document.getElementById("gpa").textContent = gpa.toFixed(1);
-  document.getElementById("classification").textContent = classification;
-  document.getElementById("total").textContent =
-    "Total credits: " + totalCredits;
+  let message = "Grade points: " + points.toFixed(2) +
+    " | Credits counted: " + credits;
 
-  document.getElementById("result").style.display = "block";
+  if (incomplete) {
+    message += " | Incomplete courses excluded: " + incomplete;
+  }
+
+  if (!official) {
+    message += " | Estimate using nominal letter-grade points";
+  } else {
+    message += " | Based on official summary";
+  }
+
+  box.querySelector(".details").textContent = message;
+  box.querySelector(".result").style.display = "block";
 }
 
-addCourse();
-addCourse();
-addCourse();
+function calculateOverall() {
+  if (!saved[1] || !saved[2]) {
+    alert("Calculate and save both Semester One and Semester Two first.");
+    return;
+  }
+
+  const points = saved[1].points + saved[2].points;
+  const credits = saved[1].credits + saved[2].credits;
+
+  const gpa = truncateGPA(points / credits);
+  const box = document.querySelector(".overall");
+
+  box.querySelector(".gpa").textContent = gpa.toFixed(1);
+
+  let message = "Combined grade points: " + points.toFixed(2) +
+    " | Combined credits: " + credits;
+
+  if (saved[1].estimated || saved[2].estimated) {
+    message += " | This overall result includes estimated semester data.";
+  } else {
+    message += " | Calculated from official semester summaries.";
+  }
+
+  box.querySelector(".details").textContent = message;
+  box.querySelector(".result").style.display = "block";
+}
+
+addCourse(1);
+addCourse(1);
+addCourse(1);
+
+addCourse(2);
+addCourse(2);
+addCourse(2);
 </script>
 
 </body>
